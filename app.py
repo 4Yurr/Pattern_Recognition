@@ -7,8 +7,9 @@ import numpy as np
 from tensorflow.keras.applications import EfficientNetB0
 from tensorflow.keras.applications.efficientnet import preprocess_input
 
+
 # ==================================================
-# FLASK
+# FLASK CONFIG
 # ==================================================
 
 app = Flask(__name__)
@@ -16,6 +17,7 @@ app = Flask(__name__)
 UPLOAD_FOLDER = "static/uploads"
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
 
 # ==================================================
 # LOAD MODEL
@@ -30,28 +32,23 @@ feature_extractor = EfficientNetB0(
 )
 
 print("Loading PCA...")
-
 pca = joblib.load("pca.pkl")
 
 print("Loading SVM...")
+svm_model = joblib.load("svm_model_pca.pkl")
 
-svm_model = joblib.load(
-    "svm_model_pca.pkl"
-)
+print("Loading Label Encoder...")
+encoder = joblib.load("label_encoder.pkl")
 
-print("Loading Encoder...")
+print("All Models Loaded Successfully!")
 
-encoder = joblib.load(
-    "label_encoder.pkl"
-)
-
-print("All Models Loaded!")
 
 # ==================================================
-# PREDICTION
+# PREDICTION FUNCTION
 # ==================================================
 
 IMG_SIZE = 224
+
 
 def predict_emotion(image_path):
 
@@ -111,7 +108,6 @@ def predict_emotion(image_path):
         encoder.classes_,
         probabilities
     ):
-
         probability_result[label] = round(
             prob * 100,
             2
@@ -127,6 +123,7 @@ def predict_emotion(image_path):
 
     return emotion, probability_result
 
+
 # ==================================================
 # HOME
 # ==================================================
@@ -140,9 +137,9 @@ def home():
 
     if request.method == "POST":
 
-        file = request.files["image"]
+        file = request.files.get("image")
 
-        if file:
+        if file and file.filename != "":
 
             image_name = file.filename
 
@@ -164,6 +161,7 @@ def home():
         probabilities=probabilities
     )
 
+
 # ==================================================
 # ANALYSIS PAGE
 # ==================================================
@@ -174,6 +172,7 @@ def analysis():
     return render_template(
         "analysis.html"
     )
+
 
 # ==================================================
 # ABOUT PAGE
@@ -186,14 +185,13 @@ def about():
         "about.html"
     )
 
+
 # ==================================================
-# RUN
+# MAIN
 # ==================================================
 
 if __name__ == "__main__":
-
     app.run(
-        host="127.0.0.1",
-        port=8000,
-        debug=True
+        host="0.0.0.0",
+        port=7860
     )
